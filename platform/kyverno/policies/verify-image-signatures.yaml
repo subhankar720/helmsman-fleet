@@ -22,10 +22,13 @@ spec:
                 matchLabels:
                   helmsman.dev/managed: "true"
       verifyImages:
+        # Every reference is verified, including tag@digest and digest-only ones.
+        # There is deliberately no skipImageReferences: the old skip for
+        # "helmsman-app:*@sha256:*" never matched on Kyverno v1.13.4 (an unsigned
+        # tag@digest image was refused with or without it, WO-1.6 E3a), and a
+        # skip that starts matching after an upgrade would admit unsigned digests.
         - imageReferences:
             - "ghcr.io/subhankar720/helmsman-app*"
-          skipImageReferences:
-            - "ghcr.io/subhankar720/helmsman-app:*@sha256:*"
           attestors:
             - entries:
                 - keys:
