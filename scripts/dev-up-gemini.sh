@@ -113,6 +113,8 @@ AF_KC_USER_LAST="Padhy"
 # password in $HELMSMAN_STATE_DIR/keycloak-<user>-password.
 AF_KC_USERS="subhankar:/teams/dev-team af-platform-user:/teams/platform-team af-readonly-user:/teams/dev-team,/readonly"
 AF_KC_PF_PORT="18081"
+# Stage 10.5: how long to wait for Argo CD's first sync of the oauth2-proxy Application.
+OAUTH2_PROXY_WAIT_SECONDS="${OAUTH2_PROXY_WAIT_SECONDS:-300}"
 
 RESET_MODE=false
 BOOTSTRAP_MODE=false     # --bootstrap: create missing clusters and install everything; never deletes
@@ -195,7 +197,7 @@ fi
 if $PRINT_CONFIG; then
   for v in CLUSTER_PREFIX HUB_CLUSTER_NAME SPOKE_CLUSTER_NAME HUB_CTX SPOKE_CTX ARGO_SPOKE_NAME \
            CLUSTER_SECRET_NAME HUB_HOST_PORT_ARGOCD HUB_HOST_PORT_GRAFANA ARGOCD_VERSION ARGOCD_PF_PORT \
-           AF_KC_PF_PORT FLEET_REPO FLEET_DIR OPERATOR_DIR CLUSTERS_DIR HELMSMAN_STATE_DIR; do
+           AF_KC_PF_PORT OAUTH2_PROXY_WAIT_SECONDS FLEET_REPO FLEET_DIR OPERATOR_DIR CLUSTERS_DIR HELMSMAN_STATE_DIR; do
     printf '%s=%s\n' "$v" "${!v}"
   done
   trap - EXIT; exit 0
@@ -1674,6 +1676,30 @@ PY
     AF_KC_OK=true
   fi
   kill "$AF_KC_PF_PID" 2>/dev/null || true
+fi
+
+# --- oauth2-proxy: wait for Argo CD's first sync (fresh builds) ---------------
+# On a fresh pair this stage can run before Argo CD has created the oauth2-proxy
+# ExternalSecret and Deployment (its first sync is retried while the Keycloak
+# client is being created above). Without them the block below records no
+# config fingerprint and sanity warns. Wait a bounded time for both (WO-1.6).
+oauth2_proxy_objects_present() {
+  kubectl --context "$SPOKE_CTX" get externalsecret agentforge-oauth2-proxy-secret -n gateway-infra >/dev/null 2>&1 &&
+    kubectl --context "$SPOKE_CTX" get deployment agentforge-oauth2-proxy -n gateway-infra >/dev/null 2>&1
+}
+if ! oauth2_proxy_objects_present; then
+  log_info "Waiting up to ${OAUTH2_PROXY_WAIT_SECONDS}s for Argo CD's first sync of platform-agentforge-oauth2proxy (ExternalSecret + Deployment in gateway-infra)..."
+  OAUTH_WAIT_START=$(date +%s)
+  until oauth2_proxy_objects_present; do
+    if [ $(( $(date +%s) - OAUTH_WAIT_START )) -ge "$OAUTH2_PROXY_WAIT_SECONDS" ]; then
+      OAUTH_APP_STATE=$(kubectl --context "$HUB_CTX" get application platform-agentforge-oauth2proxy -n argocd \
+        -o jsonpath='{.status.sync.status}/{.status.health.status} op={.status.operationState.phase}' 2>/dev/null || echo "not found")
+      log_warn "platform-agentforge-oauth2proxy has not created its ExternalSecret and Deployment after ${OAUTH2_PROXY_WAIT_SECONDS}s (Application: ${OAUTH_APP_STATE}); the oauth2-proxy checks below will warn — re-run dev-up once the Application is Synced, or raise OAUTH2_PROXY_WAIT_SECONDS"
+      break
+    fi
+    sleep 5
+  done
+  oauth2_proxy_objects_present && log_ok "platform-agentforge-oauth2proxy synced: ExternalSecret and Deployment present after $(( $(date +%s) - OAUTH_WAIT_START ))s"
 fi
 
 # --- oauth2-proxy: credentials + issuer must match the above ------------------

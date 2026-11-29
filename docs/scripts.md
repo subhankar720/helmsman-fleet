@@ -46,6 +46,7 @@ and dev-up's stages and sanity's sections are in [dev-up-and-sanity.md](dev-up-a
 | `ARGOCD_VERSION` | `v3.5.2` | dev-up: Argo CD install manifest (pinned; it used to follow the moving `stable` branch) |
 | `FLEET_DIR`, `OPERATOR_DIR` | found from the script's location | dev-up, bootstrap |
 | `ARGO_MIN_APPS`, `ARGO_WAIT_SECONDS` | `16`, `1500` | bootstrap `argo-wait` |
+| `OAUTH2_PROXY_WAIT_SECONDS` | `300` | dev-up Stage 10.5: how long to wait for Argo CD's first sync of `platform-agentforge-oauth2proxy` (its ExternalSecret and Deployment) before checking oauth2-proxy |
 
 `scripts/dev-up-gemini.sh --print-config` prints the settings it resolved, then exits without
 touching anything.
@@ -169,6 +170,12 @@ What changed in WO-1.5b:
 - **Fixes the rebuild test found:**
   - a Stage 10.5 check no longer ends the run when a workload isn't deployed yet;
   - Stage 10 syncs sample-app without `--force`, which Argo rejects with server-side apply.
+
+What changed in WO-1.6:
+- **Stage 10.5 waits for oauth2-proxy's first sync.** On a fresh pair the stage could run before
+  Argo CD had created the oauth2-proxy ExternalSecret and Deployment, so no config fingerprint was
+  recorded and sanity warned. It now waits up to `OAUTH2_PROXY_WAIT_SECONDS` for both, and says
+  so; on timeout it warns with the Application's state.
 
 ## `scripts/helmsman-sanity.sh`: report only
 
