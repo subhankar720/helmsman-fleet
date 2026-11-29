@@ -2,6 +2,8 @@
 
 No script or manifest in `helmsman-fleet` or `helmsman-operator` holds a credential **value**.
 That has been true since WO-1.5a. WO-1.5b removed the last exception, the Vault dev root token.
+WO-1.6 removed the unused `platform-admin` password (`keycloak-platform-admin-password`) from the
+seed and the state directory; that user no longer exists in Keycloak.
 
 Every credential lives in three layers:
 
@@ -30,7 +32,6 @@ headers and request bodies instead. See [scripts.md](scripts.md#common-rules).
 | Vault dev-mode root token | `VAULT_TOKEN` | `vault-root-token` | hub `vault/vault-root-token`, which the Vault Deployment reads at start (`VAULT_DEV_ROOT_TOKEN_ID`); spoke `external-secrets/vault-token` for ESO; `helmsman-platform-config` in each spoke namespace; dev-up, `seed.py`, `snapshot.py`, the sample-app PreSync hook. 32 random characters since WO-1.5b. |
 | Grafana `admin` password | `GRAFANA_ADMIN_PASS` | `grafana-admin-password` | hub `monitoring/grafana-admin-credentials`, read through `grafana.admin.existingSecret`. Grafana has no persistence, so a new value applies on the next Grafana restart. |
 | AgentForge users' passwords | (none) | `keycloak-agentforge-user-password`, `keycloak-af-platform-user-password`, `keycloak-af-readonly-user-password` | dev-up Stage 10.5 (re)creates the Keycloak users `subhankar`, `af-platform-user` and `af-readonly-user` with these; sanity logs in as `subhankar` |
-| `platform-admin` password | (none) | `keycloak-platform-admin-password` | Not used any more. WO-1.5b removed `platform-admin` from the realm import. The file stays in the seed until someone deletes it (`seed.py build` after removing the file). |
 | GHCR pull credentials | (none) | `ghcr-pull-secret.json` | `ghcr-pull-secret` in `agentforge` (image pulls) and `kyverno` (signature checks). Needs a classic PAT (`ghp_`) or a `gh` OAuth token (`gho_`) with `read:packages`; GHCR rejects fine-grained PATs. |
 | cosign signing key | (none) | `cosign.key` | signing images by hand. CI signs with its own copy (a GitHub Actions secret). Moved out of `helmsman-app/` in WO-1.5b. |
 | acme-dns registration | (none) | `acmedns-registration.json` | DNS-01 certificates (a later work order). Created 23 Nov 2026. |

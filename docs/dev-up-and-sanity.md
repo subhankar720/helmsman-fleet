@@ -48,7 +48,6 @@ machine. dev-up backs runtime state up here on every run and restores it when mi
 | `keycloak-af-platform-user-password`, `keycloak-af-readonly-user-password` | Passwords of the AgentForge test users. Generated on first creation. | Stage 10.5 |
 | `last-dev-up` | Time of the last successful run. A node started after it counts as restarted. | Stage 11 |
 | `keycloak-admin-password`, `vault-root-token`, `grafana-admin-password` | Keycloak master admin password, Vault dev root token, Grafana admin password. dev-up stops (exit 2, nothing changed) if one is missing. See [credentials.md](credentials.md) | you |
-| `keycloak-platform-admin-password` | Not used since WO-1.5b removed `platform-admin` from the realm import | (left over; still in the seed) |
 | `cosign.key`, `acmedns-registration.json` | Image-signing key (manual use), acme-dns registration (DNS-01, later work order) | you |
 | `age.key` | The age private key that decrypts the seed and the snapshots. **Never in the seed or git.** See [bootstrap.md](bootstrap.md#the-age-key) | you |
 | `snapshots/<date>/*.age` | Encrypted snapshots of the AgentForge DB, the Keycloak realm, Vault and Argo objects | `scripts/snapshot.py take` |
