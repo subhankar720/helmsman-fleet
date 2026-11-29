@@ -22,3 +22,21 @@ id = "age-secret-key"
 description = "age private key (WO-1.5b: the seed's key must never enter a working tree)"
 regex = '''AGE-SECRET-KEY-1[QPZRY9X8GF2TVDW0S3JN54KHCE6MUA7L]{58}'''
 keywords = ["AGE-SECRET-KEY-1"]
+
+[[rules]]
+id = "form-literal-password"
+description = "Literal password in a form body or query string: password=<value>& (WO-1.6: the old guides' curl form)"
+# a literal value only: not $VAR, not <placeholder>, not {{template}}; password@file has no '='
+regex = '''(?i)(?:^|[?&"'\s])password=([^&\s"'$<{][^&\s"']{2,})'''
+keywords = ["password="]
+
+[[rules]]
+id = "echo-literal-base64"
+description = "Literal value piped into base64 (WO-1.6: the old guides' echo -n form); read the value from a file instead"
+regex = '''echo\s+-n\s+["']?([^"'$\s|]+)["']?\s*\|\s*base64'''
+keywords = ["base64"]
+
+  [rules.allowlist]
+  description = "Public identifiers, not credentials: URLs, the Keycloak realm name and admin username"
+  regexTarget = "match"
+  regexes = ['''echo\s+-n\s+["']?(?:https?://\S+|helmsman|admin)["']?\s*\|''']

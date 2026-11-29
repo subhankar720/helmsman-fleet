@@ -103,7 +103,7 @@ relies on kubelet applying `fsGroup`.
 2. Pod delete/reschedule onto the same volume: the restart is clean, with no `could not change permissions`.
 3. Check `fsGroupChangePolicy`. Consider `OnRootMismatch` to avoid a recursive chown on every mount once
    the database is large.
-4. The `agentforge-db-migrate` PostSync Job (`runAsUser: 999`, `fsGroup: 999`) still connects. It only uses
+4. The `agentforge-db-migrate` Sync-hook Job (`runAsUser: 999`, `fsGroup: 999`) still connects. It only uses
    the network, but confirm Kyverno admits it on the cloud cluster.
 5. Redis (`agentforge-redis`, 1 Gi PVC): same check if it runs non-root with persistence.
 
@@ -206,7 +206,7 @@ that's acceptable.
 
 - **Dimension change.** fastembed's common models produce 384 dimensions (`BAAI/bge-small-en-v1.5`) or 768,
   not 1536. Change the column to `vector(<dim>)` while it's still empty (an idempotent migration in
-  `init.sql`, so the PostSync migrate Job applies it), then enable the vector index.
+  `init.sql`, so the Sync-hook migrate Job applies it), then enable the vector index.
 - **Bake the model into the image.** fastembed downloads the model from Hugging Face on first use. Download
   it at build time (an image layer of roughly 100–200 MB) so pods don't need egress to `huggingface.co`, which
   item 3's tightened rules wouldn't allow.

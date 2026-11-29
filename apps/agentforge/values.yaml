@@ -158,7 +158,7 @@ grafanaDashboard:
 
 # ── Jobs ──────────────────────────────────────────────────────────────────────
 migrations:
-  enabled: true                        # PostSync job that applies files/init.sql
+  enabled: true                        # Sync-hook Job (wave 1) that applies files/init.sql
 
 ingest:
   enabled: true
